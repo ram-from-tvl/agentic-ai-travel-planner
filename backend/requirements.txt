@@ -1,0 +1,46 @@
+# ===========================================
+# AI Travel Agent - Dependencies
+# ===========================================
+
+# LangGraph & LangChain (Core)
+langgraph>=0.2.0
+langchain>=0.3.0
+langchain-openai>=0.2.0
+langchain-community>=0.3.0
+langchain-groq>=0.2.0
+
+# Groq LLM
+groq>=0.4.0
+
+# OpenAI (optional fallback)
+openai>=1.0.0
+
+# Amadeus SDK (Flights & Hotels)
+amadeus>=9.0.0
+
+# HTTP & API clients
+httpx>=0.27.0
+requests>=2.31.0
+aiohttp>=3.9.0
+
+# Environment & Config
+python-dotenv>=1.0.0
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+
+# FastAPI & Server
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+websockets>=12.0
+
+# Utilities
+python-dateutil>=2.8.0
+typing-extensions>=4.0.0
+
+# Development & Testing
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
+httpx>=0.27.0
+
+# Optional: For enhanced search
+tavily-python>=0.3.0
