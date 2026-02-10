@@ -1,218 +1,317 @@
-# 🌍 AI Travel Agent
+# Agentic AI Travel Planner
 
-A full-stack **agentic AI travel assistant** powered by **Groq LLM** with a beautiful React frontend. The AI agent dynamically selects and calls appropriate tools (APIs) based on your queries to provide real-time travel information.
+A production-ready, full-stack travel assistant application built with an agentic AI architecture. The system leverages Large Language Models (LLMs) with autonomous tool-calling capabilities to provide real-time travel planning services including flight search, hotel booking, weather forecasts, and activity recommendations.
 
-![AI Travel Agent](https://img.shields.io/badge/AI-Powered-blue) ![React](https://img.shields.io/badge/React-18-61dafb) ![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-green) ![Groq](https://img.shields.io/badge/LLM-Groq-purple)
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
+![LangChain](https://img.shields.io/badge/LangChain-Enabled-green)
+![License](https://img.shields.io/badge/License-MIT-yellow)
 
-## ✨ Features
+## Table of Contents
 
-- 🤖 **True Agentic System** - AI dynamically decides which tools to call based on your query
-- 🛫 **Flight Search** - Real-time flight search via Amadeus API
-- 🏨 **Hotel Search** - Find accommodations with pricing
-- 🎭 **Activity Discovery** - Find attractions, tours, and restaurants via SerpAPI
-- 🌤️ **Weather Forecasts** - Current weather and forecasts via OpenWeatherMap
-- 🔧 **7 Intelligent Tools** - Agent has access to specialized tools it calls as needed
-- ⚡ **FastAPI Backend** - Production-ready REST API
-- 🎨 **Beautiful React UI** - Modern, responsive chat interface
+- [Overview](#overview)
+- [Architecture](#architecture)
+- [Backend Implementation](#backend-implementation)
+- [API Reference](#api-reference)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Usage](#usage)
+- [Project Structure](#project-structure)
+- [Technology Stack](#technology-stack)
+- [License](#license)
 
-## 🏗️ Architecture
+## Overview
+
+This application implements an agentic AI system where the LLM autonomously determines which tools to invoke based on user queries. Unlike traditional chatbots with predefined response flows, the agent dynamically orchestrates API calls to external services, synthesizes the results, and provides contextually relevant responses.
+
+### Key Capabilities
+
+- **Autonomous Tool Selection**: The AI agent evaluates user intent and selects appropriate tools without explicit routing logic
+- **Flight Search Integration**: Real-time flight availability and pricing via Amadeus GDS API
+- **Hotel Search**: Accommodation search with detailed property information
+- **Weather Services**: Current conditions and multi-day forecasts via OpenWeatherMap
+- **Activity Discovery**: Local attractions, tours, and restaurant recommendations via SerpAPI
+- **Conversational Interface**: Natural language processing for complex travel queries
+
+## Architecture
+
+The system follows a three-tier architecture with clear separation of concerns:
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                    React Frontend (Port 8080)                   │
-│                    Beautiful Chat Interface                      │
-└─────────────────────────────┬───────────────────────────────────┘
-                              │ HTTP/REST
-                              ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                  FastAPI Backend (Port 8000)                    │
-│                      /api/chat endpoint                          │
-└─────────────────────────────┬───────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                   Travel Agent (Groq LLM)                       │
-│              llama-3.3-70b-versatile + Tool Calling             │
-└─────────────────────────────┬───────────────────────────────────┘
-                              │
-          ┌───────────────────┼───────────────────┐
-          │                   │                   │
-          ▼                   ▼                   ▼
-    ┌──────────┐       ┌──────────┐        ┌──────────┐
-    │ Amadeus  │       │OpenWeather│       │ SerpAPI  │
-    │(Flights) │       │ (Weather) │       │(Activities│
-    └──────────┘       └──────────┘        └──────────┘
+┌─────────────────────────────────────────────────────────────────────┐
+│                     Presentation Layer                              │
+│                  React SPA (Port 8080)                              │
+│         TypeScript | Tailwind CSS | Zustand State Management        │
+└─────────────────────────────────┬───────────────────────────────────┘
+                                  │ REST API (JSON)
+                                  ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                     Application Layer                               │
+│                  FastAPI Server (Port 8000)                         │
+│                                                                     │
+│  ┌─────────────────────────────────────────────────────────────┐   │
+│  │                    Travel Agent Core                         │   │
+│  │           LangChain Agent + Groq LLM Integration            │   │
+│  │              (llama-3.3-70b-versatile model)                │   │
+│  └─────────────────────────────┬───────────────────────────────┘   │
+│                                │                                    │
+│  ┌─────────────────────────────┴───────────────────────────────┐   │
+│  │                     Tool Registry                            │   │
+│  │  flight_search | hotel_search | weather_current | etc.      │   │
+│  └─────────────────────────────────────────────────────────────┘   │
+└─────────────────────────────────┬───────────────────────────────────┘
+                                  │
+          ┌───────────────────────┼───────────────────────┐
+          ▼                       ▼                       ▼
+┌──────────────────┐   ┌──────────────────┐   ┌──────────────────┐
+│   Amadeus API    │   │  OpenWeatherMap  │   │     SerpAPI      │
+│  (GDS Services)  │   │    (Weather)     │   │ (Search/Places)  │
+└──────────────────┘   └──────────────────┘   └──────────────────┘
 ```
 
-## 🚀 Quick Start
+## Backend Implementation
+
+### Agent Architecture
+
+The backend implements a ReAct (Reasoning and Acting) agent pattern using LangChain. The agent operates in a loop of:
+
+1. **Reasoning**: Analyzing the user query and current context
+2. **Tool Selection**: Determining which tool(s) to invoke
+3. **Execution**: Calling the selected tool with appropriate parameters
+4. **Synthesis**: Combining results into a coherent response
+
+### Core Components
+
+**Travel Agent (`api/travel_agent.py`)**
+- Initializes the LangChain agent with Groq LLM backend
+- Manages conversation context and tool orchestration
+- Handles streaming responses for real-time UI updates
+
+**Tool Definitions (`api/agent_tools.py`)**
+- LangChain `@tool` decorated functions
+- Input validation using Pydantic schemas
+- Error handling and graceful degradation
+
+**API Integrations (`tools/`)**
+- `amadeus_tools.py`: Flight and hotel search via Amadeus Self-Service APIs
+- `weather_tools.py`: Weather data retrieval and formatting
+- `search_tools.py`: SerpAPI integration for activities and restaurants
+
+### Tool Registry
+
+| Tool Name | Function | External API |
+|-----------|----------|--------------|
+| `flight_search` | Search available flights between airports | Amadeus Flight Offers |
+| `airport_lookup` | Resolve city names to IATA airport codes | Amadeus Airport Search |
+| `hotel_search` | Find hotels with availability and rates | Amadeus Hotel Search |
+| `weather_current` | Retrieve current weather conditions | OpenWeatherMap Current |
+| `weather_forecast` | Get multi-day weather forecast | OpenWeatherMap Forecast |
+| `activities_search` | Find local attractions and tours | SerpAPI Google Search |
+| `restaurant_search` | Search for restaurants and dining | SerpAPI Google Maps |
+
+## API Reference
+
+### Endpoints
+
+#### POST `/api/chat`
+Process a user message and return the agent's response.
+
+**Request Body:**
+```json
+{
+  "message": "Find flights from New York to London for March 15",
+  "conversation_id": "optional-uuid"
+}
+```
+
+**Response:**
+```json
+{
+  "response": "I found several flight options...",
+  "tool_calls": [
+    {
+      "tool": "airport_lookup",
+      "input": {"city": "New York"},
+      "output": {"code": "JFK", "name": "John F. Kennedy International"}
+    },
+    {
+      "tool": "flight_search",
+      "input": {"origin": "JFK", "destination": "LHR", "date": "2024-03-15"},
+      "output": {...}
+    }
+  ],
+  "conversation_id": "uuid"
+}
+```
+
+#### GET `/api/health`
+Health check endpoint for monitoring.
+
+#### GET `/docs`
+Interactive API documentation (Swagger UI).
+
+## Installation
 
 ### Prerequisites
 
-- Python 3.10+
-- Node.js 18+
-- npm or bun
+- Python 3.10 or higher
+- Node.js 18 or higher
+- npm, yarn, or bun package manager
 
-### 1. Clone the Repository
+### Quick Start
 
+**Linux/macOS:**
 ```bash
-git clone <repository-url>
-cd Gen-ai-project
-```
-
-### 2. Configure API Keys
-
-Create a `.env` file in the `backend/` folder:
-
-```env
-# Required: Groq (for AI - free tier available)
-GROQ_API_KEY=your_groq_api_key
-
-# Required: Amadeus (for flights/hotels)
-AMADEUS_CLIENT_ID=your_client_id
-AMADEUS_CLIENT_SECRET=your_client_secret
-
-# Required: OpenWeatherMap (for weather)
-OPENWEATHERMAP_API_KEY=your_openweather_key
-
-# Required: SerpAPI (for activities/restaurants)
-SERPAPI_API_KEY=your_serpapi_key
-```
-
-### 3. Start the Application
-
-**Linux/Mac:**
-```bash
+git clone https://github.com/ram-from-tvl/agentic-ai-travel-planner.git
+cd agentic-ai-travel-planner
+chmod +x start.sh
 ./start.sh
 ```
 
 **Windows:**
 ```bash
+git clone https://github.com/ram-from-tvl/agentic-ai-travel-planner.git
+cd agentic-ai-travel-planner
 start.bat
 ```
 
-**Or manually:**
+### Manual Installation
 
+**Backend:**
 ```bash
-# Terminal 1 - Backend
 cd backend
 python3 -m venv venv
-source venv/bin/activate
+source venv/bin/activate  # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn api.app:app --host 0.0.0.0 --port 8000 --reload
+```
 
-# Terminal 2 - Frontend
+**Frontend:**
+```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-### 4. Open the Application
+## Configuration
 
-- **Frontend:** http://localhost:8080
-- **Backend API:** http://localhost:8000
-- **API Docs:** http://localhost:8000/docs
+Create a `.env` file in the `backend/` directory:
 
-## 🔑 Getting API Keys
+```env
+# LLM Provider (Groq)
+GROQ_API_KEY=your_groq_api_key
 
-### Groq (Required) - FREE TIER
-1. Go to [Groq Console](https://console.groq.com/)
-2. Sign up for free account
-3. Create an API key
+# Travel APIs (Amadeus)
+AMADEUS_CLIENT_ID=your_amadeus_client_id
+AMADEUS_CLIENT_SECRET=your_amadeus_client_secret
 
-### Amadeus API (Required) - FREE TIER
-1. Register at [Amadeus for Developers](https://developers.amadeus.com/register)
-2. Create a new application
-3. Copy your API Key and API Secret
+# Weather API (OpenWeatherMap)
+OPENWEATHERMAP_API_KEY=your_openweathermap_key
 
-### OpenWeatherMap (Required) - FREE TIER
-1. Sign up at [OpenWeatherMap](https://openweathermap.org/api)
-2. Generate a new key
+# Search API (SerpAPI)
+SERPAPI_API_KEY=your_serpapi_key
+```
 
-### SerpAPI (Required for activities) - FREE TIER
-1. Sign up at [SerpAPI](https://serpapi.com/)
-2. Get your API key from dashboard
+### Obtaining API Keys
 
-## 📁 Project Structure
+| Service | Registration URL | Tier |
+|---------|------------------|------|
+| Groq | [console.groq.com](https://console.groq.com/) | Free |
+| Amadeus | [developers.amadeus.com](https://developers.amadeus.com/register) | Free (Test) |
+| OpenWeatherMap | [openweathermap.org/api](https://openweathermap.org/api) | Free |
+| SerpAPI | [serpapi.com](https://serpapi.com/) | Free (100 searches/month) |
+
+## Usage
+
+Once running, access the application at:
+
+- **Web Interface**: http://localhost:8080
+- **API Server**: http://localhost:8000
+- **API Documentation**: http://localhost:8000/docs
+
+### Example Queries
 
 ```
-Gen-ai-project/
-├── start.sh                # Launch script (Linux/Mac)
-├── start.bat               # Launch script (Windows)
-├── README.md               # This file
-│
-├── backend/                # FastAPI Backend
+"What's the weather forecast for Tokyo next week?"
+"Find flights from San Francisco to Paris departing March 15"
+"Search for 4-star hotels in Rome near the Colosseum"
+"What are the top attractions in Barcelona?"
+"Plan a 5-day itinerary for Tokyo including restaurants"
+```
+
+## Project Structure
+
+```
+agentic-ai-travel-planner/
+├── backend/
 │   ├── api/
-│   │   ├── app.py         # Main FastAPI application
-│   │   ├── config.py      # Settings & configuration
-│   │   ├── travel_agent.py # Agentic AI system
-│   │   └── agent_tools.py # LangChain tool definitions
-│   ├── tools/             # API integrations
-│   │   ├── amadeus_tools.py
-│   │   ├── weather_tools.py
-│   │   └── search_tools.py
+│   │   ├── app.py              # FastAPI application entry point
+│   │   ├── config.py           # Environment configuration
+│   │   ├── travel_agent.py     # LangChain agent implementation
+│   │   ├── agent_tools.py      # Tool definitions and schemas
+│   │   ├── orchestrator.py     # Request orchestration
+│   │   └── schemas.py          # Pydantic request/response models
+│   ├── tools/
+│   │   ├── amadeus_tools.py    # Amadeus API integration
+│   │   ├── weather_tools.py    # OpenWeatherMap integration
+│   │   └── search_tools.py     # SerpAPI integration
 │   ├── requirements.txt
-│   └── .env               # API keys (create this)
+│   └── .env.example
 │
-└── frontend/              # React Frontend
-    ├── src/
-    │   ├── components/    # React components
-    │   │   ├── chat/      # Chat UI components
-    │   │   └── ui/        # shadcn/ui components
-    │   ├── stores/        # Zustand state management
-    │   ├── lib/           # API client & utilities
-    │   └── pages/         # Page components
-    ├── package.json
-    └── .env               # Frontend config
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── chat/           # Chat interface components
+│   │   │   └── ui/             # Reusable UI components
+│   │   ├── stores/             # Zustand state management
+│   │   ├── lib/                # API client and utilities
+│   │   └── pages/              # Route components
+│   ├── package.json
+│   └── vite.config.ts
+│
+├── start.sh                    # Unix launch script
+├── start.bat                   # Windows launch script
+└── README.md
 ```
 
-## 💬 Example Queries
+## Technology Stack
 
-The agent handles natural language and figures out what to do:
+### Backend
+| Technology | Purpose |
+|------------|---------|
+| Python 3.10+ | Runtime environment |
+| FastAPI | Async web framework |
+| LangChain | Agent orchestration framework |
+| Groq | LLM inference (llama-3.3-70b-versatile) |
+| Pydantic | Data validation and serialization |
+| httpx | Async HTTP client |
 
-```
-"What's the weather like in Tokyo?"
-"Find flights from New York to Paris for March 15"
-"Search for hotels in Rome"
-"What can I do in Barcelona?"
-"Plan a 5-day trip to Tokyo from NYC"
-"Find romantic restaurants in Paris"
-```
+### Frontend
+| Technology | Purpose |
+|------------|---------|
+| React 18 | UI framework |
+| TypeScript | Type-safe JavaScript |
+| Vite | Build tool and dev server |
+| Tailwind CSS | Utility-first styling |
+| shadcn/ui | Component library |
+| Zustand | State management |
+| Framer Motion | Animations |
 
-## 🔧 Available Tools
+### External APIs
+| API | Provider | Purpose |
+|-----|----------|---------|
+| Flight Offers Search | Amadeus | Flight availability and pricing |
+| Hotel Search | Amadeus | Accommodation search |
+| Current Weather | OpenWeatherMap | Real-time weather data |
+| Forecast | OpenWeatherMap | Multi-day predictions |
+| Google Search | SerpAPI | Activities and attractions |
+| Google Maps | SerpAPI | Restaurant search |
 
-| Tool | Description |
-|------|-------------|
-| `flight_search` | Search flights between airports |
-| `airport_lookup` | Get airport codes for cities |
-| `hotel_search` | Search hotels in a city |
-| `weather_current` | Get current weather |
-| `weather_forecast` | Get multi-day forecast |
-| `activities_search` | Find attractions/tours |
-| `restaurant_search` | Find restaurants |
+## License
 
-## 🛠️ Tech Stack
-
-**Backend:**
-- Python 3.10+
-- FastAPI
-- LangChain + Groq
-- Amadeus API
-- OpenWeatherMap API
-- SerpAPI
-
-**Frontend:**
-- React 18
-- TypeScript
-- Vite
-- Tailwind CSS
-- shadcn/ui
-- Zustand (state management)
-- Framer Motion (animations)
-
-## 📝 License
-
-MIT License - feel free to use this for your own projects!
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
 
 ---
 
-Built with ❤️ using Groq AI, LangChain, React, and FastAPI
+Developed by [Ramkumar R](https://github.com/ram-from-tvl)
